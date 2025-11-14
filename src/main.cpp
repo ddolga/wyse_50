@@ -25,11 +25,11 @@ static const int NUM_COL = 13;
 String keyboard[NUM_ROW][NUM_COL] = {
     // Col: 0    1    2    3    4    5    6    7    8    9    10   11   12
     {"U", "Y", "T", "TAB", "F5", "R", "E", "Q", "", "W", "F13", "I", "O"}, // Row 0
-    {"LINEINSCHAR", "", "NUM4", "SPACE", "F16", "NUMDOT", "-", "FUNC", "PREV", "F8", "P", "NUM9", "HOME"}, // Row 1
-    {"2", "RIGHT", "NUM1", "BACK", "F12", "NUM5", "INSERT", "CAPS", "[", "RSHIFT", "", "LEFT", "DEL"}, // Row 2
+    {"LINE_INS_CHAR", "", "4_P", "SPACE", "F16", "._P", "-", "FUNC", "PREV", "F8", "P", "9_P", "HOME"}, // Row 1
+    {"2", "RIGHT", "1_P", "BACK", "F12", "5_P", "INSERT", "CAPS", "[", "SHIFT", "", "LEFT", "DEL"}, // Row 2
     {"8", "7", "6", "1", "F4", "5", "4", "2", "-", "3", "=", "9", "0"}, // Row 3
-    {"SCRNCLRLINE", "SETUP", "NUM7", "F10", "F9", "NUM6", "BREAK", "Esc", ";", "`", "F14", "\\", "PRINTSEND"}, // Row 4
-    {"DOWN", "", "NUM0", "F1", "F3", "DEL", "ENTER", "F2", "]", "UP", "NUM8", ",", "RETURN"}, // Row 5
+    {"SCRN_CLR_LINE", "SETUP", "7_P", "F10", "F9", "6_P", "BREAK", "ESC", ";", "`", "F14", "\\", "PRINT_SEND"}, // Row 4
+    {"DOWN", "", "0_P", "F1", "F3", "DEL", "ENTER_P", "F2", "]", "UP", "8_P", ",", "RETURN"}, // Row 5
     {"<", "M", "N", "Z", "F7", "B", "V", "X", "'", "C", "F15", ".", "?"}, // Row 6
     {"H", "G", "F", "CTRL", "F6", "L", "D", "A", "", "S", "F11", "J", "K"} // Row 7
 };
