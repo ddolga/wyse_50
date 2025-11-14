@@ -99,6 +99,23 @@ static bool readKeyPressed() {
     return digitalRead(KEY_RETURN) == LOW;
 }
 
+void printColumnPins() {
+    Serial.println("A:" + String(colAddress[0]) + ", B:"
+                   + String(colAddress[1])
+                   + ", 1C2C:"
+                   + String(colAddress[2])
+                   + ", 1G2G:"
+                   + String(colAddress[3]));
+}
+
+void printRowPins() {
+    Serial.println("A:" + String(rowAddress[0]) + ", B:"
+                   + String(rowAddress[1])
+                   + ", C:"
+                   + String(rowAddress[2]));
+
+}
+
 
 void loop() {
     const uint32_t nowMs = millis();
@@ -109,21 +126,11 @@ void loop() {
         digitalWrite(COL_BIT4_B, colAddress[1]);
         digitalWrite(COL_BIT5_1C2C, colAddress[2]);
         digitalWrite(COL_BIT6_1G2G, colAddress[3]);
-        // Serial.println("A:" + String(colAddress[0]) + ", B:"
-        //                + String(colAddress[1])
-        //                + ", 1C2C:"
-        //                + String(colAddress[2])
-        //                + ", 1G2G:"
-        //                + String(colAddress[3]));
         for (int row = 0; row < NUM_ROW; row++) {
             decimalToBinary(row, rowAddress, NUM_ROW_BITS);
             digitalWrite(ROW_BIT0_A, rowAddress[0]);
             digitalWrite(ROW_BIT1_B, rowAddress[1]);
             digitalWrite(ROW_BIT2_C, rowAddress[2]);
-            // Serial.println("A:" + String(rowAddress[0]) + ", B:"
-            //                + String(rowAddress[1])
-            //                + ", C:"
-            //                + String(rowAddress[2]));
             const bool instantPressed = readKeyPressed();
 
             if (instantPressed != lastReadState[row][col]) {
@@ -157,20 +164,3 @@ void loop() {
         }
     }
 }
-
-// void loop() {
-//     // Serial.println("Hello world!"); // Print "Hello World" to the Serial Monitor
-//
-//     digitalWrite(COL_BIT6_1G2G,LOW);
-//     digitalWrite(COL_BIT5_1C2C, HIGH);
-//     digitalWrite(COL_BIT3_A, LOW);
-//     digitalWrite(COL_BIT4_B, LOW);
-//
-//     for (int i = 0; i < 3; i++) {
-//         digitalWrite(ROW_BIT0_A, (i & 0x01) ? HIGH : LOW);
-//         digitalWrite(ROW_BIT1_B, (i & 0x02) ? HIGH : LOW);
-//         digitalWrite(ROW_BIT2_C, (i & 0x4) ? HIGH : LOW);
-//         delay(20);
-//         digitalWrite(RXLED, digitalRead(KEY_RETURN)); // set the RX LED ON
-//     }
-// }
