@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Keyboard.h>
 /* Pro Micro Test Code
    by: Nathan Seidle
    modified by: Jim Lindblom
@@ -26,11 +27,11 @@ String keyboard[NUM_ROW][NUM_COL] = {
     // Col: 0    1    2    3    4    5    6    7    8    9    10   11   12
     {"U", "Y", "T", "TAB", "F5", "R", "E", "Q", "", "W", "F13", "I", "O"}, // Row 0
     {"LINE_INS_CHAR", "", "4_P", "SPACE", "F16", "._P", "-", "FUNC", "PREV", "F8", "P", "9_P", "HOME"}, // Row 1
-    {"2", "RIGHT", "1_P", "BACK", "F12", "5_P", "INSERT", "CAPS", "[", "SHIFT", "", "LEFT", "DEL"}, // Row 2
+    {"2_P", "RIGHT", "1_P", "BACK", "F12", "5_P", "INSERT", "CAPS", "[", "SHIFT", "", "LEFT", "DEL"}, // Row 2
     {"8", "7", "6", "1", "F4", "5", "4", "2", "-", "3", "=", "9", "0"}, // Row 3
     {"SCRN_CLR_LINE", "SETUP", "7_P", "F10", "F9", "6_P", "BREAK", "ESC", ";", "`", "F14", "\\", "PRINT_SEND"}, // Row 4
     {"DOWN", "", "0_P", "F1", "F3", "DEL", "ENTER_P", "F2", "]", "UP", "8_P", ",", "RETURN"}, // Row 5
-    {"<", "M", "N", "Z", "F7", "B", "V", "X", "'", "C", "F15", ".", "?"}, // Row 6
+    {",", "M", "N", "Z", "F7", "B", "V", "X", "'", "C", "F15", ".", "/"}, // Row 6
     {"H", "G", "F", "CTRL", "F6", "L", "D", "A", "", "S", "F11", "J", "K"} // Row 7
 };
 
@@ -47,8 +48,7 @@ int COL_BIT3_A = 5; //A
 int COL_BIT5_1C2C = 6; //1C,2C
 int COL_BIT6_1G2G = 7; //1G,2G
 int COL_BIT4_B = 8; //B
-int KEY_RETURN = 9;
-
+int KEY_STATUS = 9;
 
 // LED for visual feedback (Teensy 4.1 onboard LED is 13)
 static const uint8_t LED_PIN = 13;
@@ -77,12 +77,19 @@ static const int NUM_COL_BITS = 4;
 boolean rowAddress[NUM_ROW_BITS] = {false, false, false};
 boolean colAddress[NUM_COL_BITS] = {false, false, false, false};
 
+// Forward decls
+static void handleKeyEvent(const String &label, bool pressed);
+
+static void pressSpecial(uint8_t keycode);
+
+static void releaseSpecial(uint8_t keycode);
+
 void setup() {
     Serial.println("Initialize Serial Monitor");
     Serial.begin(9600); //This pipes to the serial monitor
     delay(500);
 
-    pinMode(KEY_RETURN, INPUT_PULLUP); //
+    pinMode(KEY_STATUS, INPUT_PULLUP); //
     pinMode(ROW_BIT0_A, OUTPUT); //
     pinMode(ROW_BIT1_B, OUTPUT); //
     pinMode(ROW_BIT2_C, OUTPUT); //
@@ -92,12 +99,195 @@ void setup() {
     pinMode(COL_BIT6_1G2G, OUTPUT); //
 
     pinMode(RXLED, OUTPUT); // Set RX LED as an output
+
+    // Start USB keyboard interface
+    Keyboard.begin();
     // digitalWrite(RXLED, HIGH);
 }
 
 static bool readKeyPressed() {
-    return digitalRead(KEY_RETURN) == LOW;
+    return digitalRead(KEY_STATUS) == LOW;
 }
+
+// Map matrix label to USB HID events via Arduino Keyboard library
+static void handleKeyEvent(const String &label, bool pressed) {
+    if (label.length() == 0) return; // empty slot
+
+    // Modifiers
+    if (label == "SHIFT") {
+        if (pressed) Keyboard.press(KEY_LEFT_SHIFT);
+        else Keyboard.release(KEY_LEFT_SHIFT);
+        return;
+    }
+    if (label == "CTRL") {
+        if (pressed) Keyboard.press(KEY_LEFT_CTRL);
+        else Keyboard.release(KEY_LEFT_CTRL);
+        return;
+    }
+
+    // Locks and special toggles
+    if (label == "CAPS") {
+        if (pressed) {
+            Keyboard.press(KEY_CAPS_LOCK);
+            Keyboard.release(KEY_CAPS_LOCK);
+        }
+        return;
+    }
+
+    // Named controls
+    if (label == "ESC") {
+        if (pressed) Keyboard.press(KEY_ESC);
+        else Keyboard.release(KEY_ESC);
+        return;
+    }
+    if (label == "TAB") {
+        if (pressed) Keyboard.press(KEY_TAB);
+        else Keyboard.release(KEY_TAB);
+        return;
+    }
+    if (label == "BACK") {
+        if (pressed) Keyboard.press(KEY_BACKSPACE);
+        else Keyboard.release(KEY_BACKSPACE);
+        return;
+    }
+    if (label == "RETURN" || label == "ENTER_P") {
+        if (pressed) Keyboard.press('\n');
+        else Keyboard.release('\n');
+        return;
+    }
+    if (label == "SPACE") {
+        if (pressed) Keyboard.press(' ');
+        else Keyboard.release(' ');
+        return;
+    }
+
+    if (label == "LEFT") {
+        if (pressed) Keyboard.press(KEY_LEFT_ARROW);
+        else Keyboard.release(KEY_LEFT_ARROW);
+        return;
+    }
+    if (label == "RIGHT") {
+        if (pressed) Keyboard.press(KEY_RIGHT_ARROW);
+        else Keyboard.release(KEY_RIGHT_ARROW);
+        return;
+    }
+    if (label == "UP") {
+        if (pressed) Keyboard.press(KEY_UP_ARROW);
+        else Keyboard.release(KEY_UP_ARROW);
+        return;
+    }
+    if (label == "DOWN") {
+        if (pressed) Keyboard.press(KEY_DOWN_ARROW);
+        else Keyboard.release(KEY_DOWN_ARROW);
+        return;
+    }
+
+    if (label == "HOME") {
+        if (pressed) Keyboard.press(KEY_HOME);
+        else Keyboard.release(KEY_HOME);
+        return;
+    }
+    if (label == "INSERT") {
+        if (pressed) Keyboard.press(KEY_INSERT);
+        else Keyboard.release(KEY_INSERT);
+        return;
+    }
+    if (label == "DEL") {
+        if (pressed) Keyboard.press(KEY_DELETE);
+        else Keyboard.release(KEY_DELETE);
+        return;
+    }
+
+    // Function keys F1..F12 (F13+ not supported by default Arduino Keyboard)
+    if (label == "F1") {
+        if (pressed) Keyboard.press(KEY_F1);
+        else Keyboard.release(KEY_F1);
+        return;
+    }
+    if (label == "F2") {
+        if (pressed) Keyboard.press(KEY_F2);
+        else Keyboard.release(KEY_F2);
+        return;
+    }
+    if (label == "F3") {
+        if (pressed) Keyboard.press(KEY_F3);
+        else Keyboard.release(KEY_F3);
+        return;
+    }
+    if (label == "F4") {
+        if (pressed) Keyboard.press(KEY_F4);
+        else Keyboard.release(KEY_F4);
+        return;
+    }
+    if (label == "F5") {
+        if (pressed) Keyboard.press(KEY_F5);
+        else Keyboard.release(KEY_F5);
+        return;
+    }
+    if (label == "F6") {
+        if (pressed) Keyboard.press(KEY_F6);
+        else Keyboard.release(KEY_F6);
+        return;
+    }
+    if (label == "F7") {
+        if (pressed) Keyboard.press(KEY_F7);
+        else Keyboard.release(KEY_F7);
+        return;
+    }
+    if (label == "F8") {
+        if (pressed) Keyboard.press(KEY_F8);
+        else Keyboard.release(KEY_F8);
+        return;
+    }
+    if (label == "F9") {
+        if (pressed) Keyboard.press(KEY_F9);
+        else Keyboard.release(KEY_F9);
+        return;
+    }
+    if (label == "F10") {
+        if (pressed) Keyboard.press(KEY_F10);
+        else Keyboard.release(KEY_F10);
+        return;
+    }
+    if (label == "F11") {
+        if (pressed) Keyboard.press(KEY_F11);
+        else Keyboard.release(KEY_F11);
+        return;
+    }
+    if (label == "F12") {
+        if (pressed) Keyboard.press(KEY_F12);
+        else Keyboard.release(KEY_F12);
+        return;
+    }
+
+    // Single-character labels and punctuation
+    if (label.length() == 1) {
+        char c = label.charAt(0);
+        if (c >= 'A' && c <= 'Z') {
+            // Send unshifted letter; external SHIFT key controls capitalization
+            char lower = c - 'A' + 'a';
+            if (pressed) Keyboard.press(lower);
+            else Keyboard.release(lower);
+            return;
+        }
+        // Digits and punctuation: send as-is
+        if (pressed) Keyboard.press(c);
+        else Keyboard.release(c);
+        return;
+    }
+
+    // Unsupported / TODO keys: F13–F16, keypad-specific (e.g., "1_P"), custom labels
+    if (pressed) {
+        Serial.print(F("[HID] Unmapped key pressed: "));
+        Serial.println(label);
+    } else {
+        Serial.print(F("[HID] Unmapped key released: "));
+        Serial.println(label);
+    }
+}
+
+static void pressSpecial(uint8_t keycode) { Keyboard.press(keycode); }
+static void releaseSpecial(uint8_t keycode) { Keyboard.release(keycode); }
 
 void printColumnPins() {
     Serial.println("A:" + String(colAddress[0]) + ", B:"
@@ -113,7 +303,6 @@ void printRowPins() {
                    + String(rowAddress[1])
                    + ", C:"
                    + String(rowAddress[2]));
-
 }
 
 
@@ -151,12 +340,13 @@ void loop() {
                         } else {
                             Serial.print(F("Released key="));
                             Serial.print(keyboard[row][col]);
-                            Serial.print(F(" r="));
+                            Serial.print(F(" (r="));
                             Serial.print(row);
                             Serial.print(F(" c="));
                             Serial.print(col);
                             Serial.println(F(")"));
                         }
+                        handleKeyEvent(keyboard[row][col], instantPressed);
                     }
                     digitalWrite(RXLED, instantPressed ? LOW : HIGH); // set the RX LED ON
                 }
