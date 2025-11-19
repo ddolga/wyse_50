@@ -23,14 +23,14 @@ static const int NUM_ROW = 8;
 static const int NUM_COL = 13;
 
 // 8x13 keyboard matrix - QWERTY layout
-String keyboard[NUM_ROW][NUM_COL] = {
+const char *keyboard[NUM_ROW][NUM_COL] = {
     // Col: 0    1    2    3    4    5    6    7    8    9    10   11   12
     {"U", "Y", "T", "TAB", "F5", "R", "E", "Q", "", "W", "F13", "I", "O"}, // Row 0
-    {"LINE_INS_CHAR", "", "4_P", "SPACE", "F16", "._P", "-", "FUNC", "PREV", "F8", "P", "9_P", "HOME"}, // Row 1
-    {"2_P", "RIGHT", "1_P", "BACK", "F12", "5_P", "INSERT", "CAPS", "[", "SHIFT", "", "LEFT", "DEL"}, // Row 2
+    {"LINE_INS_CHAR", "", "4_P", "SPACE", "F16", "._P", "-_P", "FUNC", "PREV", "F8", "P", "9_P", "HOME"}, // Row 1
+    {"2_P", "RIGHT", "1_P", "BACK", "F12", "5_P", "INSERT", "CAPS", "[", "SHIFT", "3_P", "LEFT", "DEL"}, // Row 2
     {"8", "7", "6", "1", "F4", "5", "4", "2", "-", "3", "=", "9", "0"}, // Row 3
     {"SCRN_CLR_LINE", "SETUP", "7_P", "F10", "F9", "6_P", "BREAK", "ESC", ";", "`", "F14", "\\", "PRINT_SEND"}, // Row 4
-    {"DOWN", "", "0_P", "F1", "F3", "DEL", "ENTER_P", "F2", "]", "UP", "8_P", ",", "RETURN"}, // Row 5
+    {"DOWN", "", "0_P", "F1", "F3", "DEL", "ENTER_P", "F2", "]", "UP", "8_P", ",_P", "RETURN"}, // Row 5
     {",", "M", "N", "Z", "F7", "B", "V", "X", "'", "C", "F15", ".", "/"}, // Row 6
     {"H", "G", "F", "CTRL", "F6", "L", "D", "A", "", "S", "F11", "J", "K"} // Row 7
 };
@@ -78,11 +78,23 @@ boolean rowAddress[NUM_ROW_BITS] = {false, false, false};
 boolean colAddress[NUM_COL_BITS] = {false, false, false, false};
 
 // Forward decls
-static void handleKeyEvent(const String &label, bool pressed);
+static void handleKeyEvent(const char *label, bool pressed);
 
 static void pressSpecial(uint8_t keycode);
 
 static void releaseSpecial(uint8_t keycode);
+
+bool endsWith(const char *str, const char *suffix) {
+    size_t strLen = strlen(str);
+    size_t suffixLen = strlen(suffix);
+
+    if (suffixLen > strLen) {
+        return false;
+    }
+
+    return strcmp(str + strLen - suffixLen, suffix) == 0;
+}
+
 
 void setup() {
     Serial.println("Initialize Serial Monitor");
@@ -106,27 +118,29 @@ void setup() {
 }
 
 static bool readKeyPressed() {
+    delayMicroseconds(SCAN_SETTLE_US);
     return digitalRead(KEY_STATUS) == LOW;
 }
 
-// Map matrix label to USB HID events via Arduino Keyboard library
-static void handleKeyEvent(const String &label, bool pressed) {
-    if (label.length() == 0) return; // empty slot
+// Map matrix labelStr to USB HID events via Arduino Keyboard library
+static void handleKeyEvent(const char *label, bool pressed) {
+    if (strlen(label) == 0) return; // empty slot
+    const String labelStr = String(label);
 
     // Modifiers
-    if (label == "SHIFT") {
+    if (labelStr == "SHIFT") {
         if (pressed) Keyboard.press(KEY_LEFT_SHIFT);
         else Keyboard.release(KEY_LEFT_SHIFT);
         return;
     }
-    if (label == "CTRL") {
+    if (labelStr == "CTRL") {
         if (pressed) Keyboard.press(KEY_LEFT_CTRL);
         else Keyboard.release(KEY_LEFT_CTRL);
         return;
     }
 
     // Locks and special toggles
-    if (label == "CAPS") {
+    if (labelStr == "CAPS") {
         if (pressed) {
             Keyboard.press(KEY_CAPS_LOCK);
             Keyboard.release(KEY_CAPS_LOCK);
@@ -134,135 +148,226 @@ static void handleKeyEvent(const String &label, bool pressed) {
         return;
     }
 
+    // NumLock Toggle
+    if (labelStr == "LINE_INS_CHAR") {
+        if (pressed) {
+            Keyboard.press(KEY_NUM_LOCK);
+            Keyboard.release(KEY_NUM_LOCK);
+        }
+        return;
+    }
+
     // Named controls
-    if (label == "ESC") {
+    if (labelStr == "ESC") {
         if (pressed) Keyboard.press(KEY_ESC);
         else Keyboard.release(KEY_ESC);
         return;
     }
-    if (label == "TAB") {
+    if (labelStr == "TAB") {
         if (pressed) Keyboard.press(KEY_TAB);
         else Keyboard.release(KEY_TAB);
         return;
     }
-    if (label == "BACK") {
+    if (labelStr == "FUNC") {
+        if (pressed) Keyboard.press(KEY_LEFT_ALT);
+        else Keyboard.release(KEY_LEFT_ALT);
+        return;
+    }
+    if (labelStr == "PRINT_SEND") {
+        if (pressed) Keyboard.press(KEY_PRINT_SCREEN);
+        else Keyboard.release(KEY_PRINT_SCREEN);
+        return;
+    }
+    if (labelStr == "BACK") {
         if (pressed) Keyboard.press(KEY_BACKSPACE);
         else Keyboard.release(KEY_BACKSPACE);
         return;
     }
-    if (label == "RETURN" || label == "ENTER_P") {
-        if (pressed) Keyboard.press('\n');
-        else Keyboard.release('\n');
+    if (labelStr == "RETURN") {
+        if (pressed) Keyboard.press(KEY_RETURN);
+        else Keyboard.release(KEY_RETURN);
         return;
     }
-    if (label == "SPACE") {
+    if (labelStr == "SPACE") {
         if (pressed) Keyboard.press(' ');
         else Keyboard.release(' ');
         return;
     }
 
-    if (label == "LEFT") {
+    if (labelStr == "LEFT") {
         if (pressed) Keyboard.press(KEY_LEFT_ARROW);
         else Keyboard.release(KEY_LEFT_ARROW);
         return;
     }
-    if (label == "RIGHT") {
+    if (labelStr == "RIGHT") {
         if (pressed) Keyboard.press(KEY_RIGHT_ARROW);
         else Keyboard.release(KEY_RIGHT_ARROW);
         return;
     }
-    if (label == "UP") {
+    if (labelStr == "UP") {
         if (pressed) Keyboard.press(KEY_UP_ARROW);
         else Keyboard.release(KEY_UP_ARROW);
         return;
     }
-    if (label == "DOWN") {
+    if (labelStr == "DOWN") {
         if (pressed) Keyboard.press(KEY_DOWN_ARROW);
         else Keyboard.release(KEY_DOWN_ARROW);
         return;
     }
 
-    if (label == "HOME") {
+    if (labelStr == "HOME") {
         if (pressed) Keyboard.press(KEY_HOME);
         else Keyboard.release(KEY_HOME);
         return;
     }
-    if (label == "INSERT") {
+    if (labelStr == "INSERT") {
         if (pressed) Keyboard.press(KEY_INSERT);
         else Keyboard.release(KEY_INSERT);
         return;
     }
-    if (label == "DEL") {
+    if (labelStr == "DEL") {
         if (pressed) Keyboard.press(KEY_DELETE);
         else Keyboard.release(KEY_DELETE);
         return;
     }
 
     // Function keys F1..F12 (F13+ not supported by default Arduino Keyboard)
-    if (label == "F1") {
+    if (labelStr == "F1") {
         if (pressed) Keyboard.press(KEY_F1);
         else Keyboard.release(KEY_F1);
         return;
     }
-    if (label == "F2") {
+    if (labelStr == "F2") {
         if (pressed) Keyboard.press(KEY_F2);
         else Keyboard.release(KEY_F2);
         return;
     }
-    if (label == "F3") {
+    if (labelStr == "F3") {
         if (pressed) Keyboard.press(KEY_F3);
         else Keyboard.release(KEY_F3);
         return;
     }
-    if (label == "F4") {
+    if (labelStr == "F4") {
         if (pressed) Keyboard.press(KEY_F4);
         else Keyboard.release(KEY_F4);
         return;
     }
-    if (label == "F5") {
+    if (labelStr == "F5") {
         if (pressed) Keyboard.press(KEY_F5);
         else Keyboard.release(KEY_F5);
         return;
     }
-    if (label == "F6") {
+    if (labelStr == "F6") {
         if (pressed) Keyboard.press(KEY_F6);
         else Keyboard.release(KEY_F6);
         return;
     }
-    if (label == "F7") {
+    if (labelStr == "F7") {
         if (pressed) Keyboard.press(KEY_F7);
         else Keyboard.release(KEY_F7);
         return;
     }
-    if (label == "F8") {
+    if (labelStr == "F8") {
         if (pressed) Keyboard.press(KEY_F8);
         else Keyboard.release(KEY_F8);
         return;
     }
-    if (label == "F9") {
+    if (labelStr == "F9") {
         if (pressed) Keyboard.press(KEY_F9);
         else Keyboard.release(KEY_F9);
         return;
     }
-    if (label == "F10") {
+    if (labelStr == "F10") {
         if (pressed) Keyboard.press(KEY_F10);
         else Keyboard.release(KEY_F10);
         return;
     }
-    if (label == "F11") {
+    if (labelStr == "F11") {
         if (pressed) Keyboard.press(KEY_F11);
         else Keyboard.release(KEY_F11);
         return;
     }
-    if (label == "F12") {
+    if (labelStr == "F12") {
         if (pressed) Keyboard.press(KEY_F12);
         else Keyboard.release(KEY_F12);
         return;
     }
+    if (labelStr.endsWith("_P")) {
+        // if (endsWith(label, "_P")) {
+        const String labelNoSuffix = labelStr.substring(0, labelStr.length() - 2);
+
+        if (labelNoSuffix == "ENTER") {
+            if (pressed) Keyboard.press(KEY_KP_ENTER);
+            else Keyboard.release(KEY_KP_ENTER);
+            return;
+        }
+
+
+        if (pressed) {
+            switch (labelNoSuffix.charAt(0)) {
+                case '0': Keyboard.press(KEY_KP_0);
+                    break;
+                case '1': Keyboard.press(KEY_KP_1);
+                    break;
+                case '2': Keyboard.press(KEY_KP_2);
+                    break;
+                case '3': Keyboard.press(KEY_KP_3);
+                    break;
+                case '4': Keyboard.press(KEY_KP_4);
+                    break;
+                case '5': Keyboard.press(KEY_KP_5);
+                    break;
+                case '6': Keyboard.press(KEY_KP_6);
+                    break;
+                case '7': Keyboard.press(KEY_KP_7);
+                    break;
+                case '8': Keyboard.press(KEY_KP_8);
+                    break;
+                case '9': Keyboard.press(KEY_KP_9);
+                    break;
+                case '.': Keyboard.press(KEY_KP_DOT);
+                    break;
+                case '-':Keyboard.press(KEY_KP_MINUS);
+                    break;
+                case ',': Keyboard.press(',');
+                    break;
+            }
+        } else {
+            switch (labelNoSuffix.charAt(0)) {
+                case '0': Keyboard.release(KEY_KP_0);
+                    break;
+                case '1': Keyboard.release(KEY_KP_1);
+                    break;
+                case '2': Keyboard.release(KEY_KP_2);
+                    break;
+                case '3': Keyboard.release(KEY_KP_3);
+                    break;
+                case '4': Keyboard.release(KEY_KP_4);
+                    break;
+                case '5': Keyboard.release(KEY_KP_5);
+                    break;
+                case '6': Keyboard.release(KEY_KP_6);
+                    break;
+                case '7': Keyboard.release(KEY_KP_7);
+                    break;
+                case '8': Keyboard.release(KEY_KP_8);
+                    break;
+                case '9': Keyboard.release(KEY_KP_9);
+                    break;
+                case '.': Keyboard.release(KEY_KP_DOT);
+                    break;
+                case '-':Keyboard.release(KEY_KP_MINUS);
+                    break;
+                case ',': Keyboard.release(',');
+                    break;
+            }
+        }
+        return;
+    }
 
     // Single-character labels and punctuation
-    if (label.length() == 1) {
-        char c = label.charAt(0);
+    if (labelStr.length() == 1) {
+        char c = labelStr.charAt(0);
         if (c >= 'A' && c <= 'Z') {
             // Send unshifted letter; external SHIFT key controls capitalization
             char lower = c - 'A' + 'a';
@@ -276,7 +381,7 @@ static void handleKeyEvent(const String &label, bool pressed) {
         return;
     }
 
-    // Unsupported / TODO keys: F13–F16, keypad-specific (e.g., "1_P"), custom labels
+    // Unsupported / TODO keys: F13–F16, custom labels
     if (pressed) {
         Serial.print(F("[HID] Unmapped key pressed: "));
         Serial.println(label);
